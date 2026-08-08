@@ -1,4 +1,4 @@
-const CACHE = "informez-v4";
+const CACHE = "informez-v5";
 
 const urls = [
     "/",
