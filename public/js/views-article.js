@@ -84,7 +84,7 @@ const afficherPub = async () => {
                 divImagePubHeader.style = `background-image: url(${pub.image_url}); background-repeat: no-repeat; width: 100%;
                 height: 10rem;   background-size: contain;`
                 titrePubHeader.innerHTML = pub.titre
-                lienPubHeader.href = "#"
+                lienPubHeader.href = pub.lien_url
                 lienPubHeader.setAttribute('data-id', `${pub.id}`)
                 lienPubHeader.setAttribute('data-clicks', `${pub.clicks}`)
                 document.querySelector('#un-pub').style.display = 'unset'
@@ -121,6 +121,7 @@ const afficherPub = async () => {
                 height: 10rem;   background-size: contain;`
                 titrePubFooter.innerHTML = pub.titre
                 lienPubFooter.href = pub.lien_url
+                
                 lienPubFooter.setAttribute('data-id', `${pub.id}`)
                 lienPubFooter.setAttribute('data-clicks', `${pub.clicks}`)
 
