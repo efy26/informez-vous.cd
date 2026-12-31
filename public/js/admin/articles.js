@@ -470,7 +470,7 @@ const afficherArticlesInArticle = async () => {
                         icon.setAttribute('name', 'return-up-back-outline');
                         span.textContent = 'Retirer';
                         afficherLienPartage.innerHTML = `
-                            https://informez-vous-cd.onrender.com/lire-article?id=${result.articleUpdated.id}
+                            https://informez-vous.cd/lire-article?id=${result.articleUpdated.id}
                         `
                     } else {
                         icon.setAttribute('name', 'thumbs-up-outline');
