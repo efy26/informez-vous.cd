@@ -6,13 +6,27 @@
     <section class="actualite-filtre">
         <select name="categorie" id="filtre-by-categorie" aria-label="Filtre par catégorie">
             <option value="">Toutes les catégories</option>
-            
+            {{#each categories}}
+            <option value="{{name}}">{{name}}</option>
+            {{/each}}
         </select>
 
        
     </section>
 
     <section class="actualite-contenu">
-        
+        {{#each articles}}
+        <a href="{{articleUrl}}" data-cat="{{categoryName}}">
+            <img src="{{image}}" alt="{{title}}" />
+            <div class="actualite-description">
+                <h3><strong>{{title}}</strong></h3>
+                <div class="actualite-cate">
+                    <p class="cat">{{categoryName}}</p>
+                    <p>{{created_at}}</p>
+                </div>
+                <p>{{summary}}</p>
+            </div>
+        </a>
+        {{/each}}
     </section>
 </div>

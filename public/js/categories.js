@@ -1,6 +1,17 @@
 const categoriesContainer = document.getElementById('categoriesList');
 const categoriesMessage = document.getElementById('categoriesMessage');
 
+const createArticleSlug = (title, id) => {
+    const slug = String(title)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 100);
+    return `${slug || 'article'}-${id}`;
+};
+
 const fetchJson = async (url) => {
     const response = await fetch(url);
 
@@ -83,7 +94,7 @@ const buildCategoryCard = (category, articles = []) => {
 
             const name = document.createElement('strong');
             const link = document.createElement('a');
-            link.href = `/lire-article?id=${article.id}`;
+            link.href = `/actualite/${createArticleSlug(article.title, article.id)}`;
             link.textContent = article.title || 'Article sans titre';
             link.style.color = 'inherit';
             link.style.textDecoration = 'none';

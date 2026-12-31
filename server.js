@@ -43,6 +43,23 @@ import { error } from 'console';
 // Configuration de l'environnement
 dotenv.config();
 
+const createArticleSlug = (title, id) => {
+    const slug = String(title)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 100);
+    return `${slug || 'article'}-${id}`;
+};
+
+const formatArticleDate = (date) => new Date(date).toLocaleDateString('fr-FR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+});
+
 // Création d'un serveur Express.
 const app = express();
 
@@ -175,6 +192,9 @@ app.use((request, response, next) => {
 
     response.locals.url =
         `${request.protocol}://${request.get('host')}${request.originalUrl}`;
+
+    response.locals.ogType = 'website';
+    response.locals.canonical = `${process.env.SITE_URL || 'https://informez-vous.cd'}${request.originalUrl.split('?')[0]}`;
 
     next();
 });
@@ -862,15 +882,37 @@ app.post('/api/deconnexion', (request, response, next) => {
  */
 
 //========= DÉBUT ROUTES RENDU DES PAGES ========================
-app.get('/', (request, response) => {
-    response.render('home', {
-        title: 'INFORMEZ-VOUS.CD - Actualités en temps réel',
-        description: 'Découvrez les dernières actualités nationales et internationales sur INFORMEZ-VOUS.CD.',
-        image: "https://informez-vous.cd/assets/logo.jpeg",
-        url: 'https://informez-vous.cd/',
-        currentPage: '/'
+app.get('/', async (request, response) => {
+    try {
+        const [articles, categories] = await Promise.all([getArticles(), getCategories()]);
+        const published = articles
+            .filter(article => article.status === 'publié')
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const categoryMap = new Map(categories.map(category => [category.id, category]));
+        const latest = published.slice(0, 5).map(article => ({
+            ...article,
+            articleUrl: `/actualite/${createArticleSlug(article.title, article.id)}`,
+            categoryName: categoryMap.get(article.categorie_id)?.name || 'Actualité',
+            created_at: formatArticleDate(article.created_at)
+        }));
 
-    });
+        response.render('home', {
+            layout: 'main',
+            title: 'INFORMEZ-VOUS.CD | Actualités en RDC, Kinshasa et au Congo',
+            description: 'Suivez les dernières actualités de la RDC, de Kinshasa et du Congo avec des informations fiables et vérifiées.',
+            image: "https://informez-vous.cd/assets/logo.jpeg",
+            url: 'https://informez-vous.cd/',
+            canonical: 'https://informez-vous.cd/',
+            ogType: 'website',
+            currentPage: '/',
+            featured: latest[0],
+            latest: latest.slice(0, 5),
+            categories
+        });
+    } catch (error) {
+        console.error(error);
+        response.status(500).send('Erreur serveur');
+    }
 });
 app.get('/admin/dashboard', isAuthenticated, isAdmin, async (request, response) => {
     const datePlanification = new Date();
@@ -1400,17 +1442,38 @@ app.get('/redacteur/profils', isAuthenticated, isRedacteur, async (request, resp
 })
 
 // Routes pour visiteurs
-app.get('/actualite', (request, response) => {
-    response.render('actualite', {
-        layout: 'main',
-        title: 'Actualité',
-        description: 'Les dernières nouvelles publiées sur INFORMEZ-VOUS.CD.',
-        image: "https://informez-vous.cd/assets/logo.jpeg",
-        url: "https://informez-vous.cd/actualite",
-        currentPage: 'actualite',
-        styles: ['actualites.css'],
-        scripts: ['global.js']
-    })
+app.get('/actualite', async (request, response) => {
+    try {
+        const [articles, categories] = await Promise.all([getArticles(), getCategories()]);
+        const categoryMap = new Map(categories.map(category => [category.id, category]));
+        const published = articles
+            .filter(article => article.status === 'publié')
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .map(article => ({
+                ...article,
+                articleUrl: `/actualite/${createArticleSlug(article.title, article.id)}`,
+                categoryName: categoryMap.get(article.categorie_id)?.name || 'Actualité',
+                created_at: formatArticleDate(article.created_at)
+            }));
+
+        response.render('actualite', {
+            layout: 'main',
+            title: 'Actualités RDC, Kinshasa et Congo',
+            description: 'Toutes les dernières nouvelles de la République démocratique du Congo, de Kinshasa et du Congo.',
+            image: "https://informez-vous.cd/assets/logo.jpeg",
+            url: "https://informez-vous.cd/actualite",
+            canonical: "https://informez-vous.cd/actualite",
+            ogType: 'website',
+            currentPage: 'actualite',
+            styles: ['actualites.css'],
+            scripts: ['global.js'],
+            articles: published,
+            categories
+        });
+    } catch (error) {
+        console.error(error);
+        response.status(500).send('Erreur serveur');
+    }
 })
 
 app.get('/categories', (request, response) => {
@@ -1498,6 +1561,7 @@ app.get('/robots.txt', (req, res) => {
     res.send(`
 User-agent: *
 Allow: /
+Sitemap: https://informez-vous.cd/sitemap.xml
 
 User-agent: facebookexternalhit
 Allow: /
@@ -1505,6 +1569,35 @@ Allow: /
 User-agent: Facebot
 Allow: /
     `);
+});
+
+app.get('/sitemap.xml', async (request, response) => {
+    try {
+        const articles = await getArticles();
+        const published = articles
+            .filter(article => article.status === 'publié')
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const urls = [
+            { loc: 'https://informez-vous.cd/', lastmod: published[0]?.created_at },
+            { loc: 'https://informez-vous.cd/actualite', lastmod: published[0]?.created_at },
+            { loc: 'https://informez-vous.cd/categories' },
+            { loc: 'https://informez-vous.cd/apropos' },
+            ...published.map(article => ({
+                loc: `https://informez-vous.cd/actualite/${createArticleSlug(article.title, article.id)}`,
+                lastmod: article.updated_at || article.created_at
+            }))
+        ];
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(url => `  <url>
+    <loc>${url.loc}</loc>${url.lastmod ? `\n    <lastmod>${new Date(url.lastmod).toISOString()}</lastmod>` : ''}
+  </url>`).join('\n')}
+</urlset>`;
+        response.type('application/xml').send(xml);
+    } catch (error) {
+        console.error(error);
+        response.status(500).send('Erreur serveur');
+    }
 });
 
 app.use((req, res, next) => {
@@ -1530,10 +1623,24 @@ app.use((req, res, next) => {
 app.get('/lire-article', async (request, response) => {
     const articleId = request.query.id;
 
-
-
     if (!articleId) {
         return response.redirect('/categories');
+    }
+
+    const article = await getArticleById(articleId);
+    if (!article || article.status !== 'publié') {
+        return response.status(404).send('Article non trouvé');
+    }
+
+    return response.redirect(301, `/actualite/${createArticleSlug(article.title, article.id)}`);
+});
+
+app.get('/actualite/:slug', async (request, response) => {
+    const match = request.params.slug.match(/-(\d+)$/);
+    const articleId = match?.[1];
+
+    if (!articleId) {
+        return response.status(404).send('Article non trouvé');
     }
 
     try {
@@ -1561,6 +1668,7 @@ app.get('/lire-article', async (request, response) => {
             .slice(0, 10)
             .map(article => ({
                 ...article,
+                articleUrl: `/actualite/${createArticleSlug(article.title, article.id)}`,
                 created_at: new Date(article.created_at).toLocaleString('fr-CA', {
                     year: 'numeric',
                     month: '2-digit',
@@ -1589,16 +1697,32 @@ app.get('/lire-article', async (request, response) => {
             views: formatViews(articleRecuperer.views)
         }
 
-        if (!article) {
-            return response.status(404).send('Article non trouvé');
-        }
-
-
-
-
         const auteur = await getUserById(article.author_id);
         const categorie = await getCategorieById(article.categorie_id);
         const subCategorie = article.subcategorie_id ? await getSubCategorieById(article.subcategorie_id) : null;
+        const canonical = `https://informez-vous.cd/actualite/${createArticleSlug(articleRecuperer.title, articleRecuperer.id)}`;
+        const articleJsonLd = JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'NewsArticle',
+            headline: articleRecuperer.title,
+            description: articleRecuperer.summary,
+            image: [articleRecuperer.image || 'https://informez-vous.cd/assets/logo.jpeg'],
+            datePublished: articleRecuperer.created_at,
+            dateModified: articleRecuperer.updated_at || articleRecuperer.created_at,
+            author: {
+                '@type': 'Person',
+                name: auteur ? `${auteur.first_name} ${auteur.last_name}` : 'INFORMEZ-VOUS.CD'
+            },
+            publisher: {
+                '@type': 'Organization',
+                name: 'INFORMEZ-VOUS.CD',
+                logo: {
+                    '@type': 'ImageObject',
+                    url: 'https://informez-vous.cd/assets/logo.jpeg'
+                }
+            },
+            mainEntityOfPage: canonical
+        });
 
         response.render('lire-article', {
             layout: 'main',
@@ -1608,7 +1732,10 @@ app.get('/lire-article', async (request, response) => {
 
             image: article.image || 'https://informez-vous.cd/assets/logo.jpeg',
 
-            url: `https://informez-vous.cd/lire-article?id=${article.id}`,
+            url: canonical,
+            canonical,
+            ogType: 'article',
+            articleJsonLd,
 
             currentPage: 'lire-article',
             styles: ['global.css'],

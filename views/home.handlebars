@@ -1,22 +1,43 @@
 <div class="home-container">
   <section class="a-la-une">
+    {{#if featured}}
+    <img src="{{featured.image}}" alt="{{featured.title}}" />
     <div class="a-la-une-details">
-      
+      <p class="a-la-une-titre">À LA UNE</p>
+      <h2>{{featured.title}}</h2>
+      <p class="sommaire">{{featured.summary}}</p>
+      <a href="{{featured.articleUrl}}" aria-label="Lire l'article {{featured.title}}">Lire l'article</a>
     </div>
-   
+    {{/if}}
   </section>
 
   <section class="dernieres-actualites">
     <h2>Dernières actualités</h2>
     <div class="dernieres-actualites-container">
-      
+      {{#each latest}}
+      <article>
+        <img src="{{image}}" alt="{{title}}" />
+        <a href="{{articleUrl}}" aria-label="Lire l'article {{title}}">
+          <h3>{{title}}</h3>
+        </a>
+        <p><strong>{{summary}}</strong></p>
+        <p>{{created_at}}</p>
+      </article>
+      {{/each}}
     </div>
   </section>
 
   <section class="liste-categories">
     <h2>Catégories</h2>
     <div class="liste-categorie-container">
-      
+      {{#each categories}}
+      <a href="/categories">
+        <div>
+          <ion-icon name="globe-outline"></ion-icon>
+          <p>{{name}}</p>
+        </div>
+      </a>
+      {{/each}}
     </div>
 
   </section>

@@ -5,6 +5,17 @@ if (yearElement) {
     yearElement.textContent = currentYear;
 }
 
+const createArticleSlug = (title, id) => {
+    const slug = String(title)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 100);
+    return `${slug || 'article'}-${id}`;
+};
+
 // Enregistrer le Service Worker
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js")
@@ -169,7 +180,7 @@ const dernieresActualites = async () => {
 
                 div.innerHTML = `
                     <img src="${article.image}" alt="" />
-                    <a href="/lire-article?id=${article.id}" aria-label="Lire l'article">
+                    <a href="/actualite/${createArticleSlug(article.title, article.id)}" aria-label="Lire l'article">
                         <h3>${resultCat.categorie.name}</h3>
                     </a>
                     <p><strong>${article.summary}</strong></p>
@@ -212,7 +223,7 @@ const actualitesALaUne = async () => {
             <p class="a-la-une-titre">À LA UNE</p>
             <h2>${articleALaUne.title}</h2>
             <p class="sommaire">${articleALaUne.summary}</p>
-            <a href="/lire-article?id=${articleALaUne.id}" aria-label="Lire l'article">Lire l'article</a>
+            <a href="/actualite/${createArticleSlug(articleALaUne.title, articleALaUne.id)}" aria-label="Lire l'article">Lire l'article</a>
         `;
 
         document.querySelector('.a-la-une').appendChild(img);
@@ -237,7 +248,7 @@ const voirToutesActualites = async () => {
 
             const a = document.createElement('a');
 
-            a.setAttribute('href', `/lire-article?id=${article.id}`);
+            a.setAttribute('href', `/actualite/${createArticleSlug(article.title, article.id)}`);
 
             const date = new Date(article.created_at).toLocaleDateString('fr-FR');
 

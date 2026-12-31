@@ -10,6 +10,16 @@ const afficherLienPartage = document.querySelector('.afficher-lien-partage')
 const urlCopierContainer = document.querySelector('.afficher-lien-partage-container')
 const btnCopierLien = document.querySelector('.afficher-lien-partage-container ion-icon')
 
+const createAdminArticleSlug = (title, id) => {
+    const slug = String(title)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 100);
+    return `${slug || 'article'}-${id}`;
+};
 
 
 const formatIsoDate = (value, keepTime = false) => {
@@ -470,7 +480,7 @@ const afficherArticlesInArticle = async () => {
                         icon.setAttribute('name', 'return-up-back-outline');
                         span.textContent = 'Retirer';
                         afficherLienPartage.innerHTML = `
-                            https://informez-vous.cd/lire-article?id=${result.articleUpdated.id}
+                            https://informez-vous.cd/actualite/${createAdminArticleSlug(result.articleUpdated.title, result.articleUpdated.id)}
                         `
                     } else {
                         icon.setAttribute('name', 'thumbs-up-outline');
