@@ -866,7 +866,7 @@ app.get('/', (request, response) => {
     response.render('home', {
         title: 'INFORMEZ-VOUS.CD - Actualités en temps réel',
         description: 'Découvrez les dernières actualités nationales et internationales sur INFORMEZ-VOUS.CD.',
-        image: "logo.jpeg",
+        image: "https://informez-vous.cd/assets/logo.jpeg",
         url: 'https://informez-vous.cd/',
         currentPage: '/'
 
@@ -1405,7 +1405,7 @@ app.get('/actualite', (request, response) => {
         layout: 'main',
         title: 'Actualité',
         description: 'Les dernières nouvelles publiées sur INFORMEZ-VOUS.CD.',
-        image: "logo.jpeg",
+        image: "https://informez-vous.cd/assets/logo.jpeg",
         url: "https://informez-vous.cd/actualite",
         currentPage: 'actualite',
         styles: ['actualites.css'],
@@ -1418,7 +1418,7 @@ app.get('/categories', (request, response) => {
         layout: 'main',
         title: 'Categories',
         description: 'Parcourez toutes les catégories disponibles sur INFORMEZ-VOUS.CD.',
-        image: "logo.jpeg",
+        image: "https://informez-vous.cd/assets/logo.jpeg",
         url: "https://informez-vous.cd/categories",
 
         currentPage: 'categories',
@@ -1606,7 +1606,7 @@ app.get('/lire-article', async (request, response) => {
 
             description: article.summary,
 
-            image: article.image || 'logo.jpeg',
+            image: article.image || 'https://informez-vous.cd/assets/logo.jpeg',
 
             url: `https://informez-vous.cd/lire-article?id=${article.id}`,
 
